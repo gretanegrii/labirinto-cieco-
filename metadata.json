@@ -1,0 +1,6 @@
+{
+  "name": "Labirinto Cieco",
+  "description": "Gioco formativo di collaborazione uomo-AI: guida un alieno cieco attraverso un labirinto usando comandi testuali precisi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

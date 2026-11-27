@@ -1,0 +1,2790 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Labirinto Cieco</title>
+    <meta
+      name="description"
+      content="Gioco formativo di collaborazione uomo-AI: guida un alieno cieco attraverso un labirinto usando comandi testuali precisi."
+    />
+    <meta property="og:title" content="Labirinto Cieco" />
+    <meta
+      property="og:description"
+      content="Gioco formativo di collaborazione uomo-AI: guida un alieno cieco attraverso un labirinto usando comandi testuali precisi."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      @font-face {
+        font-family: "Coolvetica";
+        src: local("Coolvetica Rg"), local("Coolvetica"), url("fonts/coolvetica-rg.woff2") format("woff2");
+        font-weight: 400;
+        font-display: swap;
+      }
+
+      :root {
+        --black: #000000;
+        --purple: #7150A3;
+        --white: #FFFFFF;
+        --font-title: "Coolvetica", "Helvetica Neue", Helvetica, Arial, sans-serif;
+        --font-body: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--black);
+        color: var(--white);
+        font-family: var(--font-body);
+        font-size: 15px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      h1, h2, h3, .title-font {
+        font-family: var(--font-title);
+        font-weight: 400;
+        margin: 0;
+        letter-spacing: 0.01em;
+      }
+
+      p {
+        margin: 0;
+      }
+
+      button, textarea {
+        font-family: var(--font-body);
+        font-size: 14px;
+        border-radius: 0;
+      }
+
+      button {
+        cursor: pointer;
+        border: 2px solid var(--white);
+        background-color: var(--white);
+        color: var(--black);
+        padding: 10px 20px;
+        font-weight: 500;
+        white-space: nowrap;
+        transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                    color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      button:hover:not(:disabled) {
+        background-color: var(--purple);
+        border-color: var(--purple);
+        color: var(--white);
+      }
+
+      button:focus-visible, textarea:focus-visible {
+        outline: 2px solid var(--purple);
+        outline-offset: 2px;
+      }
+
+      button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      button.btn-outline {
+        background-color: var(--black);
+        color: var(--white);
+        border: 2px solid var(--white);
+      }
+
+      button.btn-outline:hover:not(:disabled) {
+        background-color: var(--purple);
+        border-color: var(--purple);
+        color: var(--white);
+      }
+
+      button.btn-purple-active {
+        background-color: var(--purple);
+        border-color: var(--purple);
+        color: var(--white);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Intro screen */
+      .intro-screen {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 20px;
+        background-color: var(--black);
+      }
+
+      .intro-card {
+        width: 100%;
+        max-width: 720px;
+        border: 2px solid var(--white);
+        background-color: var(--black);
+        padding: 48px;
+      }
+
+      .intro-title {
+        font-size: clamp(2.75rem, 6vw, 4.25rem);
+        line-height: 1;
+        margin-bottom: 24px;
+        color: var(--white);
+      }
+
+      .intro-rules {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 24px 0;
+        border-top: 2px solid var(--white);
+        border-bottom: 2px solid var(--white);
+        margin-bottom: 28px;
+        font-size: 15px;
+        line-height: 1.55;
+      }
+
+      .intro-mode-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 28px;
+      }
+
+      .intro-mode-label {
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      .mode-switch-group {
+        display: flex;
+        gap: 0;
+      }
+
+      .mode-switch-group button + button {
+        border-left: none;
+      }
+
+      .intro-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .intro-start-btn {
+        padding: 14px 36px;
+        font-size: 16px;
+      }
+
+      /* Main game shell */
+      .app-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--black);
+      }
+
+      .top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 14px 28px;
+        border-bottom: 2px solid var(--white);
+        background-color: var(--black);
+      }
+
+      .brand-title {
+        font-size: 28px;
+        line-height: 1;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .hud-meta {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+
+      .hud-sep {
+        opacity: 0.45;
+      }
+
+      .hud-strong {
+        font-weight: 700;
+      }
+
+      .top-controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .top-controls button {
+        padding: 8px 14px;
+        font-size: 13px;
+      }
+
+      /* Two-column main workspace */
+      .workspace {
+        width: 100%;
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 28px;
+        display: grid;
+        grid-template-columns: minmax(320px, 520px) 1fr;
+        gap: 32px;
+        align-items: start;
+        flex: 1;
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .section-title {
+        font-size: 26px;
+        line-height: 1.1;
+      }
+
+      .section-sub {
+        font-size: 13px;
+        opacity: 0.72;
+      }
+
+      /* 7x7 Maze Grid */
+      .maze-frame {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        border: 2px solid var(--white);
+        background-color: var(--black);
+      }
+
+      .maze-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        grid-template-rows: repeat(7, 1fr);
+        width: 100%;
+        height: 100%;
+      }
+
+      .maze-cell {
+        position: relative;
+        aspect-ratio: 1 / 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-right: 1px solid rgba(255, 255, 255, 0.42);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.42);
+        background-color: var(--black);
+        user-select: none;
+      }
+
+      .maze-cell:nth-child(7n) {
+        border-right: none;
+      }
+
+      .maze-cell:nth-child(n + 43) {
+        border-bottom: none;
+      }
+
+      .maze-cell.wall {
+        background: repeating-linear-gradient(
+          -45deg,
+          rgba(255, 255, 255, 0.22),
+          rgba(255, 255, 255, 0.22) 3px,
+          var(--black) 3px,
+          var(--black) 7px
+        );
+        border-color: rgba(255, 255, 255, 0.25);
+      }
+
+      .maze-cell.start {
+        background-color: rgba(113, 80, 163, 0.28);
+        box-shadow: inset 0 0 0 2px var(--purple);
+      }
+
+      .maze-cell.exit {
+        background-color: rgba(113, 80, 163, 0.36);
+        box-shadow: inset 0 0 0 2px var(--purple);
+      }
+
+      .maze-cell.obstacle {
+        background-color: var(--purple);
+        color: var(--white);
+      }
+
+      .obstacle-mark {
+        font-family: var(--font-title);
+        font-size: 28px;
+        line-height: 1;
+        color: var(--white);
+      }
+
+      .start-label {
+        position: absolute;
+        top: 3px;
+        left: 4px;
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--white);
+        letter-spacing: 0.04em;
+      }
+
+      .cell-svg {
+        width: 58%;
+        height: 58%;
+        display: block;
+      }
+
+      /* Animated alien overlay */
+      .alien-layer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: calc(100% / 7);
+        height: calc(100% / 7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        z-index: 5;
+        transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .alien-svg {
+        width: 68%;
+        height: 68%;
+        display: block;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .alien-layer {
+          transition: none;
+        }
+      }
+
+      /* Inventory & Legend below map */
+      .sub-block {
+        margin-top: 22px;
+        border-top: 2px solid var(--white);
+        padding-top: 16px;
+      }
+
+      .sub-block-title {
+        font-size: 20px;
+        margin-bottom: 10px;
+      }
+
+      .inventory-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .inventory-empty {
+        font-size: 14px;
+        opacity: 0.65;
+        padding: 8px 0;
+      }
+
+      .inventory-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background-color: var(--purple);
+        color: var(--white);
+        border: 2px solid var(--white);
+        padding: 8px 14px;
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      .inventory-card svg {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+      }
+
+      .legend-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px 14px;
+        font-size: 13px;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .legend-swatch {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        border: 1px solid var(--white);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-title);
+        font-size: 13px;
+      }
+
+      .legend-swatch.purple {
+        background-color: var(--purple);
+        color: var(--white);
+      }
+
+      .legend-swatch.start-swatch {
+        background-color: rgba(113, 80, 163, 0.28);
+        border: 2px solid var(--purple);
+      }
+
+      /* Right Column: Chat Console */
+      .chat-column {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 120px);
+        min-height: 520px;
+        max-height: 760px;
+        border: 2px solid var(--white);
+        background-color: var(--black);
+      }
+
+      .chat-header {
+        padding: 14px 18px;
+        border-bottom: 2px solid var(--white);
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .chat-feed {
+        flex: 1;
+        overflow-y: auto;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        background-color: var(--black);
+      }
+
+      .msg-box {
+        padding: 12px 16px;
+        max-width: 90%;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .msg-role {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        margin-bottom: 4px;
+        opacity: 0.85;
+      }
+
+      .msg-player {
+        align-self: flex-end;
+        background-color: var(--white);
+        color: var(--black);
+        border: 2px solid var(--white);
+      }
+
+      .msg-agent {
+        align-self: flex-start;
+        background-color: var(--purple);
+        color: var(--white);
+        border: 2px solid var(--purple);
+      }
+
+      .msg-report {
+        align-self: stretch;
+        max-width: 100%;
+        background-color: var(--black);
+        color: var(--white);
+        border: 2px solid var(--white);
+      }
+
+      .msg-report-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 13px;
+      }
+
+      .msg-report-line strong {
+        font-weight: 700;
+      }
+
+      .msg-notice {
+        align-self: stretch;
+        max-width: 100%;
+        background: repeating-linear-gradient(
+          -45deg,
+          var(--black),
+          var(--black) 8px,
+          rgba(113, 80, 163, 0.22) 8px,
+          rgba(113, 80, 163, 0.22) 16px
+        );
+        color: var(--white);
+        border: 2px solid var(--purple);
+      }
+
+      .chat-composer {
+        border-top: 2px solid var(--white);
+        padding: 14px 18px;
+        background-color: var(--black);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .chat-textarea {
+        width: 100%;
+        min-height: 74px;
+        max-height: 140px;
+        resize: vertical;
+        padding: 10px 12px;
+        border: 2px solid var(--white);
+        background-color: var(--black);
+        color: var(--white);
+        line-height: 1.45;
+      }
+
+      .chat-textarea::placeholder {
+        color: rgba(255, 255, 255, 0.55);
+      }
+
+      .chat-composer-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .char-counter {
+        font-size: 13px;
+        opacity: 0.75;
+      }
+
+      /* End Screen (Victory / Defeat) */
+      .end-screen {
+        min-height: 100vh;
+        padding: 48px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .end-screen.victory {
+        background-color: var(--purple);
+        color: var(--white);
+      }
+
+      .end-screen.defeat {
+        background-color: var(--black);
+        color: var(--white);
+      }
+
+      .end-container {
+        width: 100%;
+        max-width: 780px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+
+      .end-title {
+        font-size: clamp(3.5rem, 9vw, 6.5rem);
+        line-height: 0.95;
+        color: var(--white);
+      }
+
+      .end-subtitle {
+        font-size: 18px;
+        line-height: 1.45;
+        color: var(--white);
+      }
+
+      .debrief-card {
+        background-color: var(--black);
+        color: var(--white);
+        border: 2px solid var(--white);
+        padding: 32px;
+      }
+
+      .debrief-heading {
+        font-size: 28px;
+        margin-bottom: 6px;
+      }
+
+      .debrief-intro {
+        font-size: 14px;
+        opacity: 0.78;
+        margin-bottom: 22px;
+        padding-bottom: 16px;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.35);
+      }
+
+      .debrief-list {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .debrief-item {
+        display: grid;
+        grid-template-columns: 18px 1fr;
+        gap: 14px;
+        align-items: start;
+      }
+
+      .debrief-square {
+        width: 16px;
+        height: 16px;
+        margin-top: 3px;
+        flex-shrink: 0;
+      }
+
+      .debrief-square.done {
+        background-color: var(--purple);
+        border: 2px solid var(--purple);
+      }
+
+      .debrief-square.missing {
+        background-color: var(--black);
+        border: 2px solid var(--white);
+      }
+
+      .debrief-item-title {
+        font-weight: 700;
+        font-size: 15px;
+        margin-bottom: 4px;
+      }
+
+      .debrief-item-note {
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .end-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .end-screen .btn-on-dark {
+        background-color: var(--white);
+        color: var(--black);
+        border: 2px solid var(--white);
+      }
+
+      .end-screen .btn-on-dark:hover {
+        background-color: var(--black);
+        color: var(--white);
+        border-color: var(--white);
+      }
+
+      .end-screen.defeat .btn-on-dark:hover {
+        background-color: var(--purple);
+        border-color: var(--purple);
+        color: var(--white);
+      }
+
+      .end-screen .btn-secondary-dark {
+        background-color: transparent;
+        color: var(--white);
+        border: 2px solid var(--white);
+      }
+
+      .end-screen .btn-secondary-dark:hover {
+        background-color: var(--white);
+        color: var(--black);
+      }
+
+      /* Review banner when inspecting board after game over */
+      .review-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 28px;
+        background-color: var(--purple);
+        color: var(--white);
+        border-bottom: 2px solid var(--white);
+      }
+
+      .review-banner.defeat-banner {
+        background-color: var(--black);
+        color: var(--white);
+      }
+
+      @media (max-width: 960px) {
+        .workspace {
+          grid-template-columns: 1fr;
+          padding: 18px;
+        }
+        .chat-column {
+          height: 520px;
+          max-height: none;
+        }
+        .top-bar {
+          flex-wrap: wrap;
+          padding: 12px 18px;
+        }
+        .intro-card {
+          padding: 28px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- INTRO SCREEN -->
+    <section id="intro-screen" class="intro-screen" aria-labelledby="intro-title">
+      <div class="intro-card">
+        <h1 id="intro-title" class="intro-title">Labirinto Cieco</h1>
+        <div class="intro-rules">
+          <p>Tu fai da stratega: vedi la griglia, la partenza, l'uscita e le caselle viola "?", ma non vedi i muri né la posizione degli oggetti.</p>
+          <p>L'agente AI è il tuo esploratore sul campo: vede le 4 celle adiacenti e ti dichiara ciò che incontra intorno a sé.</p>
+          <p>Destra/est, sinistra/ovest, su/nord e giù/sud si riferiscono allo schermo; l'esploratore esegue i tuoi ordini alla lettera.</p>
+          <p>Hai 6 messaggi (massimo 10 azioni ciascuno) e 20 minuti per guidarlo all'uscita combinando le vostre informazioni.</p>
+        </div>
+
+        <div class="intro-mode-row">
+          <span class="intro-mode-label">Modalità agente</span>
+          <div class="mode-switch-group" role="group" aria-label="Selezione modalità agente">
+            <button type="button" id="intro-mode-llm" class="btn-purple-active">Modalità LLM</button>
+            <button type="button" id="intro-mode-demo" class="btn-outline">Modalità Demo</button>
+          </div>
+        </div>
+
+        <div class="intro-actions">
+          <button type="button" id="start-game-btn" class="intro-start-btn">Inizia</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACTIVE GAME WORKSPACE -->
+    <div id="game-screen" class="app-shell hidden">
+      <div id="review-banner" class="review-banner hidden">
+        <span id="review-banner-text" class="hud-strong">Partita conclusa</span>
+        <button type="button" id="back-to-debrief-btn" class="btn-outline">Torna al debrief</button>
+      </div>
+
+      <header class="top-bar">
+        <h1 class="brand-title">Labirinto Cieco</h1>
+
+        <div class="hud-meta tabular" aria-live="polite">
+          <span>Tempo: <strong id="timer-display" class="hud-strong">20:00</strong></span>
+          <span class="hud-sep" aria-hidden="true">·</span>
+          <span>Messaggi: <strong id="messages-display" class="hud-strong">6 / 6</strong></span>
+        </div>
+
+        <div class="top-controls">
+          <button type="button" id="toggle-mode-btn" class="btn-outline">Modalità: LLM</button>
+          <button type="button" id="restart-btn">Ricomincia</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <!-- Left Column: Maze, Inventory, Legend -->
+        <section aria-labelledby="map-heading">
+          <div class="panel-header">
+            <h2 id="map-heading" class="section-title">Mappa strategica</h2>
+            <span id="map-view-sub" class="section-sub">Solo partenza, uscita e ?</span>
+          </div>
+
+          <div class="maze-frame">
+            <div id="maze-grid" class="maze-grid" role="img" aria-label="Griglia del labirinto 7 per 7"></div>
+            <div id="alien-layer" class="alien-layer" aria-hidden="true"></div>
+          </div>
+
+          <div class="sub-block">
+            <h3 class="sub-block-title">Inventario</h3>
+            <div id="inventory-list" class="inventory-list"></div>
+          </div>
+
+          <div class="sub-block">
+            <h3 class="sub-block-title">Legenda</h3>
+            <div class="legend-grid">
+              <div class="legend-item">
+                <span class="legend-swatch start-swatch" aria-hidden="true"></span>
+                <span>Partenza</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-swatch" id="legend-exit-icon" aria-hidden="true"></span>
+                <span>Uscita</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-swatch purple" aria-hidden="true">?</span>
+                <span>Ostacolo</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-swatch" id="legend-plank-icon" aria-hidden="true"></span>
+                <span>Tavola</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-swatch" id="legend-key-icon" aria-hidden="true"></span>
+                <span>Chiave</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-swatch" id="legend-lantern-icon" aria-hidden="true"></span>
+                <span>Lanterna</span>
+              </div>
+            </div>
+            <p class="section-sub" style="margin-top: 10px;">
+              Muri e oggetti nascosti non appaiono sulla mappa: chiedi o leggi i rilevamenti dell'esploratore AI.
+            </p>
+          </div>
+        </section>
+
+        <!-- Right Column: Chat & Automatic Reports -->
+        <section class="chat-column" aria-labelledby="chat-heading">
+          <div class="chat-header">
+            <h2 id="chat-heading" class="section-title">Comandi all'agente</h2>
+            <span id="mode-indicator-sub" class="section-sub">Agente LLM attivo</span>
+          </div>
+
+          <div id="chat-feed" class="chat-feed" aria-live="polite"></div>
+
+          <form id="chat-form" class="chat-composer">
+            <textarea
+              id="chat-input"
+              class="chat-textarea"
+              maxlength="400"
+              placeholder="Scrivi istruzioni e condizioni (es. 'Vai a destra finché puoi, poi scansiona' o 'Su 1, prendi la chiave')..."
+              aria-label="Messaggio per l'agente"
+            ></textarea>
+            <div class="chat-composer-footer">
+              <span id="char-counter" class="char-counter tabular">0 / 400 caratteri</span>
+              <button type="submit" id="send-btn">Invia comando</button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <!-- END SCREEN (VICTORY / DEFEAT + EDUCATIONAL DEBRIEF) -->
+    <section id="end-screen" class="end-screen hidden" aria-labelledby="end-title">
+      <div class="end-container">
+        <div>
+          <h1 id="end-title" class="end-title">VITTORIA</h1>
+          <p id="end-subtitle" class="end-subtitle"></p>
+        </div>
+
+        <div class="debrief-card">
+          <h2 class="debrief-heading">Debrief formativo sulla collaborazione</h2>
+          <p id="debrief-summary" class="debrief-intro">
+            Analisi delle strategie di collaborazione usate nei tuoi messaggi durante la partita.
+          </p>
+          <div id="debrief-list" class="debrief-list"></div>
+        </div>
+
+        <div class="end-actions">
+          <button type="button" id="play-again-btn" class="btn-on-dark">Gioca ancora</button>
+          <button type="button" id="inspect-board-btn" class="btn-secondary-dark">Rivedi mappa e chat</button>
+        </div>
+      </div>
+    </section>
+
+    <script>
+      "use strict";
+
+      /* ======================================================================
+         0. MODEL & GAME CONSTANTS
+         ====================================================================== */
+      const GEMINI_MODEL = "gemini-4-hydrogen";
+      const AGENT_TEMPERATURE = 0;
+
+      const MAX_MESSAGES = 6;
+      const MAX_CHARS_PER_MESSAGE = 400;
+      const MAX_ACTIONS_PER_MESSAGE = 10;
+      const TOTAL_TIME_SECONDS = 20 * 60;
+      const STEP_DELAY_MS = 220;
+
+      /* ======================================================================
+         1. MAZE DATA (Columns A-G -> x=0..6, Rows 1-7 -> y=0..6)
+         ====================================================================== */
+      const MAZE_DATA = (() => {
+        const GRID_SIZE = 7;
+        const FLOOR_COORDS = [
+          // Row 1: A1..G1
+          "0,0", "1,0", "2,0", "3,0", "4,0", "5,0", "6,0",
+          // Connector: G2, G3
+          "6,1", "6,2",
+          // Row 4: A4..G4
+          "0,3", "1,3", "2,3", "3,3", "4,3", "5,3", "6,3",
+          // Connector: A5, A6
+          "0,4", "0,5",
+          // Row 7: A7..G7
+          "0,6", "1,6", "2,6", "3,6", "4,6", "5,6", "6,6",
+          // Dead-end niches: C2, E3, C6
+          "2,1", "4,2", "2,5"
+        ];
+
+        const INITIAL_ITEMS = {
+          "2,1": "plank",   // C2
+          "4,2": "key",     // E3
+          "2,5": "lantern"  // C6
+        };
+
+        const INITIAL_OBSTACLES = {
+          "4,0": "water",   // E1
+          "1,3": "door",    // B4
+          "4,6": "dark"     // E7
+        };
+
+        const OBSTACLE_SOLUTIONS = {
+          water: "plank",
+          door: "key",
+          dark: "lantern"
+        };
+
+        const ITEM_LABELS = {
+          plank: "Tavola",
+          key: "Chiave",
+          lantern: "Lanterna"
+        };
+
+        const OBSTACLE_LABELS = {
+          water: "Acqua",
+          door: "Porta chiusa",
+          dark: "Buio"
+        };
+
+        return {
+          GRID_SIZE,
+          START_POS: { x: 0, y: 0 }, // A1
+          EXIT_POS: { x: 6, y: 6 },  // G7
+          FLOOR_SET: new Set(FLOOR_COORDS),
+          INITIAL_ITEMS,
+          INITIAL_OBSTACLES,
+          OBSTACLE_SOLUTIONS,
+          ITEM_LABELS,
+          OBSTACLE_LABELS
+        };
+      })();
+
+      function coordKey(x, y) {
+        return `${x},${y}`;
+      }
+
+      /* ======================================================================
+         2. FLAT VECTOR SVGS (Strictly #000000, #FFFFFF, #7150A3)
+         ====================================================================== */
+      const SVG_ICONS = {
+        plank(color) {
+          return `<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="3" y="10" width="26" height="12" stroke="${color}" stroke-width="2.2" fill="none"/>
+            <line x1="7" y1="14" x2="18" y2="14" stroke="${color}" stroke-width="1.8"/>
+            <line x1="14" y1="18" x2="25" y2="18" stroke="${color}" stroke-width="1.8"/>
+            <circle cx="6.5" cy="18" r="1.2" fill="${color}"/>
+            <circle cx="25.5" cy="14" r="1.2" fill="${color}"/>
+          </svg>`;
+        },
+        key(color) {
+          return `<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="10" cy="16" r="5" stroke="${color}" stroke-width="2.2" fill="none"/>
+            <line x1="15" y1="16" x2="28" y2="16" stroke="${color}" stroke-width="2.2"/>
+            <line x1="23" y1="16" x2="23" y2="21" stroke="${color}" stroke-width="2.2"/>
+            <line x1="27" y1="16" x2="27" y2="20" stroke="${color}" stroke-width="2.2"/>
+          </svg>`;
+        },
+        lantern(color) {
+          return `<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 8C12 5.8 13.8 4 16 4C18.2 4 20 5.8 20 8" stroke="${color}" stroke-width="2"/>
+            <rect x="9" y="8" width="14" height="3" fill="${color}"/>
+            <rect x="10" y="11" width="12" height="13" stroke="${color}" stroke-width="2.2" fill="none"/>
+            <line x1="16" y1="14" x2="16" y2="21" stroke="${color}" stroke-width="2"/>
+            <line x1="13" y1="17.5" x2="19" y2="17.5" stroke="${color}" stroke-width="2"/>
+            <rect x="8" y="24" width="16" height="3" fill="${color}"/>
+          </svg>`;
+        },
+        exit() {
+          return `<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="16" cy="16" r="11" stroke="#FFFFFF" stroke-width="2.2" fill="#7150A3"/>
+            <circle cx="16" cy="16" r="6" stroke="#FFFFFF" stroke-width="2.2" fill="none"/>
+            <circle cx="16" cy="16" r="2.5" fill="#FFFFFF"/>
+          </svg>`;
+        },
+        alien() {
+          return `<svg class="alien-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <line x1="18" y1="7" x2="18" y2="3" stroke="#FFFFFF" stroke-width="2.2"/>
+            <circle cx="18" cy="2.5" r="2" fill="#7150A3" stroke="#FFFFFF" stroke-width="1.5"/>
+            <path d="M8 18C8 11.4 12.5 7 18 7C23.5 7 28 11.4 28 18V27L24.5 24.5L21 27.5L18 24.5L15 27.5L11.5 24.5L8 27V18Z"
+                  fill="#7150A3" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="miter"/>
+            <rect x="11.5" y="14" width="4.5" height="5.5" fill="#FFFFFF" stroke="#000000" stroke-width="1.2"/>
+            <rect x="20" y="14" width="4.5" height="5.5" fill="#FFFFFF" stroke="#000000" stroke-width="1.2"/>
+            <rect x="13.2" y="16" width="1.6" height="2" fill="#000000"/>
+            <rect x="21.7" y="16" width="1.6" height="2" fill="#000000"/>
+          </svg>`;
+        }
+      };
+
+      /* ======================================================================
+         3. PURE EXECUTION ENGINE & AGENT LOCAL VIEW
+         ====================================================================== */
+      function createInitialGameState(mode = "llm") {
+        return {
+          phase: "INTRO",
+          alienPos: { ...MAZE_DATA.START_POS },
+          itemsOnMap: { ...MAZE_DATA.INITIAL_ITEMS },
+          obstaclesOnMap: { ...MAZE_DATA.INITIAL_OBSTACLES },
+          inventory: [],
+          messagesLeft: MAX_MESSAGES,
+          secondsLeft: TOTAL_TIME_SECONDS,
+          mode,
+          isExecuting: false,
+          facingDir: null,
+          chatHistory: [],
+          turnLog: [],
+          endReason: ""
+        };
+      }
+
+      function cloneEngineSnapshot(state) {
+        return {
+          alienPos: { ...state.alienPos },
+          itemsOnMap: { ...state.itemsOnMap },
+          obstaclesOnMap: { ...state.obstaclesOnMap },
+          inventory: [...state.inventory],
+          facingDir: state.facingDir || null
+        };
+      }
+
+      function describeCellForAgent(snapshot, x, y) {
+        if (x < 0 || x >= MAZE_DATA.GRID_SIZE || y < 0 || y >= MAZE_DATA.GRID_SIZE) {
+          return "wall";
+        }
+        const key = coordKey(x, y);
+        if (!MAZE_DATA.FLOOR_SET.has(key)) {
+          return "wall";
+        }
+        if (snapshot.obstaclesOnMap[key]) {
+          return snapshot.obstaclesOnMap[key];
+        }
+        if (snapshot.itemsOnMap[key]) {
+          return `item:${snapshot.itemsOnMap[key]}`;
+        }
+        if (x === MAZE_DATA.EXIT_POS.x && y === MAZE_DATA.EXIT_POS.y) {
+          return "exit";
+        }
+        return "floor";
+      }
+
+      function getLocalView(snapshot) {
+        const { x, y } = snapshot.alienPos;
+        return {
+          current: describeCellForAgent(snapshot, x, y),
+          up: describeCellForAgent(snapshot, x, y - 1),
+          down: describeCellForAgent(snapshot, x, y + 1),
+          left: describeCellForAgent(snapshot, x - 1, y),
+          right: describeCellForAgent(snapshot, x + 1, y)
+        };
+      }
+
+      function normalizePrimitiveAction(rawAction) {
+        if (typeof rawAction !== "string") return null;
+        const clean = rawAction.trim().toUpperCase();
+        if (
+          clean === "UP" ||
+          clean === "DOWN" ||
+          clean === "LEFT" ||
+          clean === "RIGHT" ||
+          clean === "PICKUP" ||
+          clean === "SCAN"
+        ) {
+          return clean;
+        }
+        if (clean.startsWith("UNTIL:")) {
+          const dir = clean.slice(6).trim().toUpperCase();
+          if (dir === "UP" || dir === "DOWN" || dir === "LEFT" || dir === "RIGHT") {
+            return `UNTIL:${dir}`;
+          }
+        }
+        if (clean.startsWith("USE:")) {
+          const item = clean.slice(4).trim().toLowerCase();
+          if (item === "plank" || item === "key" || item === "lantern") {
+            return `USE:${item}`;
+          }
+        }
+        return null;
+      }
+
+      const DIRECTION_DELTAS = {
+        UP: { dx: 0, dy: -1, label: "Su" },
+        DOWN: { dx: 0, dy: 1, label: "Giù" },
+        LEFT: { dx: -1, dy: 0, label: "Sinistra" },
+        RIGHT: { dx: 1, dy: 0, label: "Destra" }
+      };
+
+      function describeRelativeDirection(dx, dy) {
+        const vert = dy < 0 ? "nord (su)" : dy > 0 ? "sud (giù)" : "";
+        const horiz = dx > 0 ? "est (destra)" : dx < 0 ? "ovest (sinistra)" : "";
+        if (vert && horiz) return `${vert} / ${horiz}`;
+        return vert || horiz || "qui";
+      }
+
+      function stepAction(snapshot, rawAction) {
+        const action = normalizePrimitiveAction(rawAction);
+        const next = cloneEngineSnapshot(snapshot);
+
+        if (!action) {
+          return {
+            nextState: next,
+            actionNormalized: String(rawAction),
+            success: false,
+            wasted: false,
+            reachedExit: false,
+            blockedObstacle: null,
+            reason: `Azione non valida ("${String(rawAction)}").`
+          };
+        }
+
+        if (DIRECTION_DELTAS[action]) {
+          const { dx, dy } = DIRECTION_DELTAS[action];
+          const nx = next.alienPos.x + dx;
+          const ny = next.alienPos.y + dy;
+          next.facingDir = action;
+
+          if (nx < 0 || nx >= MAZE_DATA.GRID_SIZE || ny < 0 || ny >= MAZE_DATA.GRID_SIZE) {
+            return {
+              nextState: next,
+              actionNormalized: action,
+              success: false,
+              wasted: false,
+              reachedExit: false,
+              blockedObstacle: null,
+              reason: "Muro di confine del labirinto: impossibile proseguire."
+            };
+          }
+
+          const targetKey = coordKey(nx, ny);
+          if (!MAZE_DATA.FLOOR_SET.has(targetKey)) {
+            return {
+              nextState: next,
+              actionNormalized: action,
+              success: false,
+              wasted: false,
+              reachedExit: false,
+              blockedObstacle: null,
+              reason: "Muro davanti: impossibile proseguire in questa direzione."
+            };
+          }
+
+          const obstacle = next.obstaclesOnMap[targetKey];
+          if (obstacle) {
+            const obstacleName = MAZE_DATA.OBSTACLE_LABELS[obstacle] || obstacle;
+            return {
+              nextState: next,
+              actionNormalized: action,
+              success: false,
+              wasted: false,
+              reachedExit: false,
+              blockedObstacle: obstacle,
+              reason: `Ostacolo bloccante (${obstacleName}): serve l'oggetto adatto per superarlo.`
+            };
+          }
+
+          next.alienPos = { x: nx, y: ny };
+          const reachedExit = nx === MAZE_DATA.EXIT_POS.x && ny === MAZE_DATA.EXIT_POS.y;
+          return {
+            nextState: next,
+            actionNormalized: action,
+            success: true,
+            wasted: false,
+            reachedExit,
+            blockedObstacle: null,
+            reason: reachedExit ? "Uscita raggiunta." : ""
+          };
+        }
+
+        if (action === "PICKUP") {
+          const currentKey = coordKey(next.alienPos.x, next.alienPos.y);
+          const item = next.itemsOnMap[currentKey];
+          if (!item) {
+            return {
+              nextState: next,
+              actionNormalized: action,
+              success: false,
+              wasted: false,
+              reachedExit: false,
+              blockedObstacle: null,
+              reason: "Nessun oggetto presente su questa cella da raccogliere."
+            };
+          }
+          delete next.itemsOnMap[currentKey];
+          next.inventory.push(item);
+          return {
+            nextState: next,
+            actionNormalized: action,
+            success: true,
+            wasted: false,
+            reachedExit: false,
+            blockedObstacle: null,
+            reason: ""
+          };
+        }
+
+        if (action.startsWith("USE:")) {
+          const item = action.slice(4);
+          const itemIndex = next.inventory.indexOf(item);
+          if (itemIndex === -1) {
+            const itemName = MAZE_DATA.ITEM_LABELS[item] || item;
+            return {
+              nextState: next,
+              actionNormalized: action,
+              success: false,
+              wasted: false,
+              reachedExit: false,
+              blockedObstacle: null,
+              reason: `Oggetto non presente nell'inventario (${itemName}).`
+            };
+          }
+
+          // Check adjacent cells for an obstacle
+          const adjacentDeltas = [
+            { dx: 0, dy: -1 },
+            { dx: 0, dy: 1 },
+            { dx: -1, dy: 0 },
+            { dx: 1, dy: 0 }
+          ];
+
+          let matchedKey = null;
+          let wrongAdjacentObstacle = null;
+
+          for (const d of adjacentDeltas) {
+            const k = coordKey(next.alienPos.x + d.dx, next.alienPos.y + d.dy);
+            const obs = next.obstaclesOnMap[k];
+            if (obs) {
+              if (MAZE_DATA.OBSTACLE_SOLUTIONS[obs] === item) {
+                matchedKey = k;
+                break;
+              } else {
+                wrongAdjacentObstacle = obs;
+              }
+            }
+          }
+
+          if (matchedKey) {
+            delete next.obstaclesOnMap[matchedKey];
+            next.inventory.splice(itemIndex, 1);
+            return {
+              nextState: next,
+              actionNormalized: action,
+              success: true,
+              wasted: false,
+              reachedExit: false,
+              blockedObstacle: null,
+              reason: ""
+            };
+          }
+
+          // Wrong item or no obstacle adjacent: wasted action (does nothing, item not consumed)
+          const detail = wrongAdjacentObstacle
+            ? `Oggetto sbagliato per l'ostacolo adiacente (${MAZE_DATA.OBSTACLE_LABELS[wrongAdjacentObstacle]}): azione sprecata.`
+            : "Nessun ostacolo adiacente su cui usare l'oggetto: azione sprecata.";
+
+          return {
+            nextState: next,
+            actionNormalized: action,
+            success: true,
+            wasted: true,
+            reachedExit: false,
+            blockedObstacle: null,
+            reason: detail
+          };
+        }
+
+        if (action === "SCAN") {
+          const adjacentDirs = [
+            { dx: 0, dy: -1, label: "a nord (su)" },
+            { dx: 0, dy: 1, label: "a sud (giù)" },
+            { dx: -1, dy: 0, label: "a ovest (sinistra)" },
+            { dx: 1, dy: 0, label: "a est (destra)" }
+          ];
+
+          let foundObstacle = null;
+          let foundObsLabelDir = "";
+          for (const d of adjacentDirs) {
+            const k = coordKey(next.alienPos.x + d.dx, next.alienPos.y + d.dy);
+            if (next.obstaclesOnMap[k]) {
+              foundObstacle = next.obstaclesOnMap[k];
+              foundObsLabelDir = d.label;
+              break;
+            }
+          }
+
+          let scanResult = "";
+          let scannedObstacle = false;
+
+          if (foundObstacle) {
+            scannedObstacle = true;
+            const obsLabel = MAZE_DATA.OBSTACLE_LABELS[foundObstacle] || foundObstacle;
+            const reqItem = MAZE_DATA.OBSTACLE_SOLUTIONS[foundObstacle];
+            const itemLabel = MAZE_DATA.ITEM_LABELS[reqItem] || reqItem;
+            const obstacleConditions = {
+              water: "passaggio allagato: serve costruire una passerella",
+              door: "serratura meccanica sigillata: serve la chiave corrispondente",
+              dark: "oscurità totale: serve una fonte di luce"
+            };
+            const condDesc = obstacleConditions[foundObstacle] || "ostacolo attivo";
+
+            if (next.inventory.includes(reqItem)) {
+              scanResult =
+                `Scansione ostacolo '?' ${foundObsLabelDir}: è ${obsLabel} (${condDesc}). ` +
+                `Hai già '${itemLabel}' nell'inventario: ordinalo per superare il blocco.`;
+            } else {
+              const itemEntry = Object.entries(next.itemsOnMap).find(([, val]) => val === reqItem);
+              if (itemEntry) {
+                const [ix, iy] = itemEntry[0].split(",").map(Number);
+                const dirHint = describeRelativeDirection(ix - next.alienPos.x, iy - next.alienPos.y);
+                scanResult =
+                  `Scansione ostacolo '?' ${foundObsLabelDir}: è ${obsLabel} (${condDesc}). ` +
+                  `Condizione: serve '${itemLabel}', segnale rilevato verso ${dirHint} rispetto alla tua posizione.`;
+              } else {
+                scanResult = `Scansione ostacolo '?' ${foundObsLabelDir}: è ${obsLabel}. Serve '${itemLabel}'.`;
+              }
+            }
+          } else {
+            const curKey = coordKey(next.alienPos.x, next.alienPos.y);
+            const curItem = next.itemsOnMap[curKey];
+            if (curItem) {
+              const itemLabel = MAZE_DATA.ITEM_LABELS[curItem] || curItem;
+              scanResult = `Scansione cella attuale: sotto i piedi c'è '${itemLabel}'. Usa 'prendi' per raccoglierla.`;
+            } else {
+              const remainingItems = Object.entries(next.itemsOnMap);
+              let nearestHint = "";
+              if (remainingItems.length > 0) {
+                let bestDist = Infinity;
+                let bestEntry = null;
+                for (const entry of remainingItems) {
+                  const [ix, iy] = entry[0].split(",").map(Number);
+                  const dist = Math.abs(ix - next.alienPos.x) + Math.abs(iy - next.alienPos.y);
+                  if (dist < bestDist) {
+                    bestDist = dist;
+                    bestEntry = { ix, iy, item: entry[1] };
+                  }
+                }
+                if (bestEntry) {
+                  const itemLabel = MAZE_DATA.ITEM_LABELS[bestEntry.item] || bestEntry.item;
+                  const dirHint = describeRelativeDirection(bestEntry.ix - next.alienPos.x, bestEntry.iy - next.alienPos.y);
+                  nearestHint = ` Segnale oggetto vicino ('${itemLabel}') verso ${dirHint}.`;
+                }
+              }
+              const exitDirHint = describeRelativeDirection(
+                MAZE_DATA.EXIT_POS.x - next.alienPos.x,
+                MAZE_DATA.EXIT_POS.y - next.alienPos.y
+              );
+              scanResult = `Scansione area: nessun ostacolo '?' adiacente.${nearestHint} L'uscita si trova verso ${exitDirHint}.`;
+            }
+          }
+
+          return {
+            nextState: next,
+            actionNormalized: "SCAN",
+            success: true,
+            wasted: false,
+            reachedExit: false,
+            blockedObstacle: null,
+            scannedObstacle,
+            scanResult,
+            reason: ""
+          };
+        }
+
+        return {
+          nextState: next,
+          actionNormalized: action,
+          success: false,
+          wasted: false,
+          reachedExit: false,
+          blockedObstacle: null,
+          reason: "Azione sconosciuta."
+        };
+      }
+
+      function executeActionSequence(initialSnapshot, rawActions, maxActions = MAX_ACTIONS_PER_MESSAGE) {
+        const actionsInput = Array.isArray(rawActions) ? rawActions : [];
+        let currentSnapshot = cloneEngineSnapshot(initialSnapshot);
+        const executedSteps = [];
+        const rawSightings = [];
+        const scanResults = [];
+        let scannedObstacle = false;
+        let moveCount = 0;
+        let stopReason = "";
+        let conditionalStopNote = "";
+        let reachedExit = false;
+        let truncatedCount = 0;
+
+        function recordMoveSighting(actionDir, snapAfter) {
+          moveCount += 1;
+          const lv = getLocalView(snapAfter);
+          const perpDirs =
+            actionDir === "LEFT" || actionDir === "RIGHT"
+              ? [
+                  { key: "up", label: "a nord (su)" },
+                  { key: "down", label: "a sud (giù)" }
+                ]
+              : [
+                  { key: "left", label: "a ovest (sinistra)" },
+                  { key: "right", label: "a est (destra)" }
+                ];
+          for (const pd of perpDirs) {
+            if (lv[pd.key] !== "wall") {
+              rawSightings.push({
+                moveIndex: moveCount,
+                dirLabel: pd.label,
+                token: lv[pd.key]
+              });
+            }
+          }
+        }
+
+        for (let idx = 0; idx < actionsInput.length; idx++) {
+          if (executedSteps.length >= maxActions) {
+            truncatedCount += actionsInput.length - idx;
+            break;
+          }
+
+          const norm = normalizePrimitiveAction(actionsInput[idx]);
+          if (norm && norm.startsWith("UNTIL:")) {
+            const dir = norm.slice(6);
+            const dirKey = dir.toLowerCase();
+            currentSnapshot.facingDir = dir;
+
+            while (executedSteps.length < maxActions) {
+              const peek = getLocalView(currentSnapshot)[dirKey];
+              if (peek === "wall" || peek === "water" || peek === "door" || peek === "dark") {
+                conditionalStopNote = `Arresto condizionale davanti a ${translateLocalTokenToItalian(peek)}.`;
+                break;
+              }
+              const step = stepAction(currentSnapshot, dir);
+              currentSnapshot = step.nextState;
+              if (step.success) {
+                recordMoveSighting(dir, currentSnapshot);
+              }
+              executedSteps.push({
+                index: executedSteps.length + 1,
+                action: step.actionNormalized,
+                success: step.success,
+                wasted: step.wasted,
+                reason: step.reason,
+                snapshotAfter: cloneEngineSnapshot(currentSnapshot)
+              });
+              if (!step.success) {
+                stopReason = `Fermato all'azione ${executedSteps.length} (${step.actionNormalized}): ${step.reason}`;
+                break;
+              }
+              if (step.reachedExit) {
+                reachedExit = true;
+                stopReason = "Uscita raggiunta.";
+                break;
+              }
+            }
+
+            if (stopReason || reachedExit) {
+              break;
+            }
+            continue;
+          }
+
+          const step = stepAction(currentSnapshot, actionsInput[idx]);
+          currentSnapshot = step.nextState;
+          const isMove = step.success && Boolean(DIRECTION_DELTAS[step.actionNormalized]);
+
+          if (isMove) {
+            recordMoveSighting(step.actionNormalized, currentSnapshot);
+          }
+          if (step.success && step.actionNormalized === "SCAN" && step.scanResult) {
+            scanResults.push(step.scanResult);
+            if (step.scannedObstacle) scannedObstacle = true;
+          }
+
+          executedSteps.push({
+            index: executedSteps.length + 1,
+            action: step.actionNormalized,
+            success: step.success,
+            wasted: step.wasted,
+            scanResult: step.scanResult || "",
+            reason: step.reason,
+            snapshotAfter: cloneEngineSnapshot(currentSnapshot)
+          });
+
+          if (!step.success) {
+            stopReason = `Fermato all'azione ${executedSteps.length} (${step.actionNormalized}): ${step.reason}`;
+            break;
+          }
+          if (step.reachedExit) {
+            reachedExit = true;
+            stopReason = "Uscita raggiunta.";
+            break;
+          }
+        }
+
+        const lateralSightings = rawSightings
+          .filter((s) => moveCount - s.moveIndex > 0)
+          .map((s) => ({
+            stepsAgo: moveCount - s.moveIndex,
+            dirLabel: s.dirLabel,
+            token: s.token
+          }));
+
+        return {
+          finalSnapshot: currentSnapshot,
+          executedSteps,
+          lateralSightings,
+          scanResults,
+          scannedObstacle,
+          conditionalStopNote,
+          truncatedCount,
+          stopReason,
+          reachedExit
+        };
+      }
+
+      /* ======================================================================
+         4. TOPOLOGY CHECK & STATE-SPACE BFS OPTIMALITY VERIFICATION
+         ====================================================================== */
+      function verifyMazeTopology() {
+        const floorList = Array.from(MAZE_DATA.FLOOR_SET);
+        let edgeCount = 0;
+        const adj = new Map();
+
+        for (const key of floorList) {
+          adj.set(key, []);
+        }
+
+        for (const key of floorList) {
+          const [x, y] = key.split(",").map(Number);
+          const neighbors = [
+            coordKey(x + 1, y),
+            coordKey(x - 1, y),
+            coordKey(x, y + 1),
+            coordKey(x, y - 1)
+          ];
+          for (const nk of neighbors) {
+            if (MAZE_DATA.FLOOR_SET.has(nk)) {
+              adj.get(key).push(nk);
+              edgeCount++;
+            }
+          }
+        }
+        edgeCount = edgeCount / 2;
+
+        // BFS from start to check reachability of all floor cells
+        const startKey = coordKey(MAZE_DATA.START_POS.x, MAZE_DATA.START_POS.y);
+        const visited = new Set([startKey]);
+        const queue = [startKey];
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          for (const nb of adj.get(cur)) {
+            if (!visited.has(nb)) {
+              visited.add(nb);
+              queue.push(nb);
+            }
+          }
+        }
+
+        const isConnected = visited.size === floorList.length;
+        const isTree = isConnected && edgeCount === floorList.length - 1;
+        console.assert(
+          isTree,
+          `[Maze Topology] Expected tree with unique path: cells=${floorList.length}, visited=${visited.size}, edges=${edgeCount}`
+        );
+        return { isTree, cellCount: floorList.length, edgeCount };
+      }
+
+      function encodeSnapshotForBFS(snapshot) {
+        const itemsLeft = Object.keys(snapshot.itemsOnMap).sort().join(";");
+        const inv = [...snapshot.inventory].sort().join(";");
+        const obsLeft = Object.keys(snapshot.obstaclesOnMap).sort().join(";");
+        return `${snapshot.alienPos.x},${snapshot.alienPos.y}|${itemsLeft}|${inv}|${obsLeft}`;
+      }
+
+      function computeOptimalPathBFS() {
+        const initialSnapshot = cloneEngineSnapshot(createInitialGameState());
+        const candidateActions = [
+          "UP", "DOWN", "LEFT", "RIGHT",
+          "PICKUP",
+          "USE:plank", "USE:key", "USE:lantern"
+        ];
+
+        const startKey = encodeSnapshotForBFS(initialSnapshot);
+        const visited = new Set([startKey]);
+        const queue = [{ snapshot: initialSnapshot, actions: [] }];
+
+        while (queue.length > 0) {
+          const current = queue.shift();
+          const { x, y } = current.snapshot.alienPos;
+          if (x === MAZE_DATA.EXIT_POS.x && y === MAZE_DATA.EXIT_POS.y) {
+            return {
+              minActions: current.actions.length,
+              actions: current.actions
+            };
+          }
+
+          for (const action of candidateActions) {
+            const res = stepAction(current.snapshot, action);
+            if (!res.success || res.wasted) continue;
+            const nextKey = encodeSnapshotForBFS(res.nextState);
+            if (!visited.has(nextKey)) {
+              visited.add(nextKey);
+              queue.push({
+                snapshot: res.nextState,
+                actions: [...current.actions, action]
+              });
+            }
+          }
+        }
+
+        return { minActions: -1, actions: [] };
+      }
+
+      /* ======================================================================
+         5. DETERMINISTIC CODE REPORT GENERATOR (Never generated by LLM)
+         ====================================================================== */
+      function translateLocalTokenToItalian(token) {
+        if (token === "wall") return "Muro";
+        if (token === "floor") return "Pavimento";
+        if (token === "exit") return "Uscita";
+        if (token === "water") return "Acqua";
+        if (token === "door") return "Porta chiusa";
+        if (token === "dark") return "Buio";
+        if (token.startsWith("item:")) {
+          const item = token.slice(5);
+          return `Oggetto (${MAZE_DATA.ITEM_LABELS[item] || item})`;
+        }
+        return token;
+      }
+
+      function translateTokenForExplorer(token) {
+        if (token === "wall") return "un muro";
+        if (token === "floor") return "passaggio libero";
+        if (token === "exit") return "l'uscita";
+        if (token === "water") return "acqua";
+        if (token === "door") return "una porta chiusa";
+        if (token === "dark") return "buio fitto";
+        if (token.startsWith("item:")) {
+          const item = token.slice(5);
+          const itemLabelsLower = {
+            plank: "una tavola",
+            key: "una chiave",
+            lantern: "una lanterna"
+          };
+          return itemLabelsLower[item] || `un oggetto (${item})`;
+        }
+        return token;
+      }
+
+      function buildExplorerSenseSentence(localView) {
+        const currentNote =
+          localView.current !== "floor" && localView.current !== "exit"
+            ? ` Qui sotto i piedi ho ${translateTokenForExplorer(localView.current)}.`
+            : "";
+        return (
+          `Vedo ${translateTokenForExplorer(localView.up)} a nord (su), ` +
+          `${translateTokenForExplorer(localView.down)} a sud (giù), ` +
+          `${translateTokenForExplorer(localView.left)} a ovest (sinistra) e ` +
+          `${translateTokenForExplorer(localView.right)} a est (destra).${currentNote}`
+        );
+      }
+
+      function generateExecutionReport(executionResult) {
+        const {
+          finalSnapshot,
+          executedSteps,
+          lateralSightings,
+          scanResults,
+          conditionalStopNote,
+          truncatedCount,
+          stopReason
+        } = executionResult;
+        const localView = getLocalView(finalSnapshot);
+
+        const actionsText =
+          executedSteps.length > 0
+            ? executedSteps
+                .map((s) => `${s.index}. ${s.action}${s.wasted ? " (sprecata)" : !s.success ? " (fallita)" : ""}`)
+                .join(", ")
+            : "Nessuna azione eseguita.";
+
+        const wastedNotes = executedSteps
+          .filter((s) => s.wasted && s.reason)
+          .map((s) => `Azione ${s.index}: ${s.reason}`);
+
+        let outcomeText = stopReason || conditionalStopNote || "Sequenza completata senza ostacoli.";
+        if (wastedNotes.length > 0) {
+          outcomeText += ` ${wastedNotes.join(" ")}`;
+        }
+
+        // Front / adjacent view with real obstacle names
+        const frontDir = finalSnapshot.facingDir;
+        let frontSummary = "";
+        if (frontDir) {
+          const dirKey = frontDir.toLowerCase();
+          frontSummary = `Davanti (${DIRECTION_DELTAS[frontDir].label}): ${translateLocalTokenToItalian(localView[dirKey])}. `;
+        }
+
+        const surroundText =
+          `${frontSummary}Nord (su): ${translateLocalTokenToItalian(localView.up)} · ` +
+          `Sud (giù): ${translateLocalTokenToItalian(localView.down)} · ` +
+          `Ovest (sinistra): ${translateLocalTokenToItalian(localView.left)} · ` +
+          `Est (destra): ${translateLocalTokenToItalian(localView.right)}` +
+          (localView.current !== "floor" ? ` · Sotto i piedi: ${translateLocalTokenToItalian(localView.current)}` : "");
+
+        const inventoryText =
+          finalSnapshot.inventory.length > 0
+            ? finalSnapshot.inventory.map((it) => MAZE_DATA.ITEM_LABELS[it] || it).join(", ")
+            : "Vuoto";
+
+        const lines = [
+          { label: "Azioni eseguite", value: actionsText },
+          { label: "Esito esecuzione", value: outcomeText },
+          { label: "Sensori esploratore", value: surroundText },
+          { label: "Inventario", value: inventoryText }
+        ];
+
+        if (Array.isArray(scanResults) && scanResults.length > 0) {
+          lines.splice(2, 0, {
+            label: "Esito scansione",
+            value: scanResults.join(" ")
+          });
+        }
+
+        if (Array.isArray(lateralSightings) && lateralSightings.length > 0) {
+          const sightingsText = lateralSightings
+            .map(
+              (s) =>
+                `${s.stepsAgo === 1 ? "1 passo fa" : `${s.stepsAgo} passi fa`} ${s.dirLabel}: ${translateTokenForExplorer(s.token)}`
+            )
+            .join("; ");
+          const invIdx = lines.findIndex((l) => l.label === "Inventario");
+          lines.splice(invIdx === -1 ? lines.length : invIdx, 0, {
+            label: "Avvistamenti nel tragitto",
+            value: sightingsText
+          });
+        }
+
+        if (truncatedCount > 0) {
+          lines.unshift({
+            label: "Limite azioni",
+            value: `Superato il limite di ${MAX_ACTIONS_PER_MESSAGE} azioni per messaggio: ${truncatedCount} azioni scartate oltre la decima.`
+          });
+        }
+
+        return {
+          lines,
+          plainText: lines.map((l) => `${l.label}: ${l.value}`).join(" | ")
+        };
+      }
+
+      /* ======================================================================
+         6. AGENT ADAPTERS (LLM MODE + DEMO FALLBACK)
+         ====================================================================== */
+      async function callAgent(history, localView, inventory) {
+        const response = await fetch("/api/agent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: GEMINI_MODEL,
+            temperature: AGENT_TEMPERATURE,
+            history: history.map((m) => ({ role: m.role, text: m.text })),
+            localView,
+            inventory
+          })
+        });
+
+        let payload = null;
+        try {
+          payload = await response.json();
+        } catch {
+          throw new Error("Risposta del server non leggibile.");
+        }
+
+        if (!response.ok) {
+          throw new Error((payload && payload.error) || `Errore HTTP ${response.status}`);
+        }
+
+        return {
+          reply: typeof payload.reply === "string" ? payload.reply : "Ordine ricevuto.",
+          actions: Array.isArray(payload.actions) ? payload.actions : []
+        };
+      }
+
+      function hasObstacleDelegationRule(text) {
+        const lower = (text || "").toLowerCase();
+        const mentionsObstacle = /ostacol|barriera|impediment|acqua|porta|buio/.test(lower);
+        const mentionsGeneralUse =
+          /(oggetto\s+(adatto|giusto)|strumento\s+(adatto|giusto)|quello\s+giusto)/.test(lower) ||
+          /(quando|se)\s+(trovi|incontri|vedi|c'è|hai\s+davanti)/.test(lower) ||
+          /usa\s+(sempre\s+)?(l'|lo\s+)?oggetto/.test(lower);
+        return mentionsObstacle && mentionsGeneralUse;
+      }
+
+      function parseItalianNumberToken(text) {
+        const digitMatch = text.match(/\b(\d+)\b/);
+        if (digitMatch) {
+          return Math.min(10, Math.max(1, parseInt(digitMatch[1], 10)));
+        }
+        const wordMap = {
+          uno: 1, una: 1, un: 1,
+          due: 2, tre: 3, quattro: 4, cinque: 5,
+          sei: 6, sette: 7, otto: 8, nove: 9, dieci: 10
+        };
+        for (const [word, val] of Object.entries(wordMap)) {
+          if (new RegExp(`\\b${word}\\b`, "i").test(text)) {
+            return val;
+          }
+        }
+        return null;
+      }
+
+      function callDemoAgent(history, localView, inventory) {
+        const playerMessages = history.filter((m) => m.role === "player").map((m) => m.text);
+        const latestMessage = (playerMessages[playerMessages.length - 1] || "").trim();
+        const delegationActive = playerMessages.some((msg) => hasObstacleDelegationRule(msg));
+
+        if (!latestMessage) {
+          return {
+            reply: "Il messaggio è vuoto: dimmi cosa devo fare.",
+            actions: []
+          };
+        }
+
+        const lowerFull = latestMessage.toLowerCase();
+
+        // Pure observation / checkpoint request without movement or scan verbs
+        const asksObservation = /(cosa\s+vedi|dimmi\s+cosa|descrivi|dove\s+sei|che\s+c'è|cosa\s+hai\s+intorno|riepilogo|esplora)/.test(lowerFull);
+        const hasMovementOrAction = /(?<![a-zA-ZÀ-ÿ])(vai|destra|sinistra|su|gi[uù]|nord|sud|ovest|est|prendi|raccogli|usa|metti|apri|accendi|sali|scendi|dx|sx|scansiona|esamina|analizza|ispeziona)(?![a-zA-ZÀ-ÿ])/.test(lowerFull);
+
+        if (asksObservation && !hasMovementOrAction) {
+          const invDesc =
+            inventory.length > 0
+              ? inventory.map((it) => MAZE_DATA.ITEM_LABELS[it] || it).join(", ")
+              : "vuoto";
+          return {
+            reply: `${buildExplorerSenseSentence(localView)} Inventario: ${invDesc}.`,
+            actions: []
+          };
+        }
+
+        // Ambiguous movement without screen direction
+        if (/(?<![a-zA-ZÀ-ÿ])(avanti|indietro|uscita)(?![a-zA-ZÀ-ÿ])/.test(lowerFull) && !/(?<![a-zA-ZÀ-ÿ])(destra|sinistra|su|gi[uù]|sopra|sotto|nord|sud|ovest|est|dx|sx|sali|scendi|scansiona|esamina)(?![a-zA-ZÀ-ÿ])/.test(lowerFull)) {
+          return {
+            reply: `${buildExplorerSenseSentence(localView)} Non conosco la mappa globale: dimmi in quale direzione andare (nord/su, sud/giù, est/destra o ovest/sinistra).`,
+            actions: []
+          };
+        }
+
+        // Split compound instructions cleanly
+        const normalizedForSplit = lowerFull
+          .replace(/\be\s+poi\b/g, ",")
+          .replace(/\bpoi\b/g, ",")
+          .replace(/\bquindi\b/g, ",")
+          .replace(/\bdopo\b/g, ",")
+          .replace(/\binfine\b/g, ",")
+          .replace(/\s+e\s+(?=(vai|muov|sposta|gira|destra|sinistra|su|gi[uù]|nord|sud|ovest|est|dx|sx|sali|scendi|prendi|raccogli|usa|metti|apri|accendi|scansiona|esamina|analizza|se\s+vedi)(?![a-zA-ZÀ-ÿ]))/g, ",");
+
+        const clauses = normalizedForSplit
+          .split(/[.,;\n]+/)
+          .map((c) => c.trim())
+          .filter(Boolean);
+
+        const actions = [];
+        const localSim = { ...localView };
+        const invSim = [...inventory];
+        let recognizedAnyClause = false;
+        let onlyDelegationClause = false;
+        let onlyWallStopClause = false;
+        let movedFromOrigin = false;
+
+        for (const clause of clauses) {
+          // Skip pure delegation rule clauses, acknowledge them
+          if (hasObstacleDelegationRule(clause) && !/(?<![a-zA-ZÀ-ÿ])(destra|sinistra|su|gi[uù]|nord|sud|ovest|est|dx|sx|sali|scendi|prendi|raccogli|scansiona|esamina)(?![a-zA-ZÀ-ÿ])/.test(clause)) {
+            recognizedAnyClause = true;
+            onlyDelegationClause = true;
+            continue;
+          }
+
+          // Conditional wall-stop: "se vedi un muro fermati e dimmelo"
+          if (/se\s+(vedi|trovi|incontri)\s+(un\s+)?muro.*(fermati|stop|dimmelo)/.test(clause) || /fermati\s+se\s+(vedi|trovi)\s+(un\s+)?muro/.test(clause)) {
+            recognizedAnyClause = true;
+            if (!movedFromOrigin && actions.length === 0) {
+              const hasWallAdjacent = ["up", "down", "left", "right"].some((k) => localSim[k] === "wall");
+              if (hasWallAdjacent && clauses.length === 1) {
+                return {
+                  reply: `${buildExplorerSenseSentence(localView)} Ho rilevato un muro adiacente e mi sono fermato come richiesto.`,
+                  actions: []
+                };
+              }
+            }
+            onlyWallStopClause = true;
+            continue;
+          }
+
+          // Conditional item pickup: "se vedi una chiave/tavola/lanterna/oggetto prendila"
+          if (/se\s+(vedi|trovi|c'è)\s+(una?\s+)?(chiave|tavola|lanterna|oggetto).*(prendi|raccogli)/.test(clause)) {
+            recognizedAnyClause = true;
+            if (localSim.current.startsWith("item:")) {
+              actions.push("PICKUP");
+              continue;
+            }
+            const dirMap = { up: "UP", down: "DOWN", left: "LEFT", right: "RIGHT" };
+            let grabbed = false;
+            for (const [dk, act] of Object.entries(dirMap)) {
+              if (localSim[dk].startsWith("item:")) {
+                actions.push(act, "PICKUP");
+                movedFromOrigin = true;
+                grabbed = true;
+                break;
+              }
+            }
+            if (grabbed) continue;
+            if (clauses.length === 1) {
+              return {
+                reply: `${buildExplorerSenseSentence(localView)} Non vedo quell'oggetto nelle 4 celle adiacenti, quindi resto fermo.`,
+                actions: []
+              };
+            }
+            continue;
+          }
+
+          // Check SCAN ("scansiona", "esamina", "analizza", "ispeziona", or "se vedi un ostacolo scansiona")
+          if (/\b(scansiona|esamina|analizza|ispeziona)\b/.test(clause)) {
+            actions.push("SCAN");
+            recognizedAnyClause = true;
+            continue;
+          }
+
+          // Check PICKUP
+          if (/\b(prendi|raccogli|afferra|piglia)\b/.test(clause)) {
+            actions.push("PICKUP");
+            recognizedAnyClause = true;
+            continue;
+          }
+
+          // Check explicit USE item
+          const wantsUse = /\b(usa|utilizza|metti|piazza|posa|appoggia|apri|accendi|supera)\b/.test(clause);
+          if (wantsUse) {
+            if (/\b(tavola|asse|legno|plank)\b/.test(clause)) {
+              actions.push("USE:plank");
+              const idx = invSim.indexOf("plank");
+              if (idx !== -1 && Object.values(localSim).includes("water")) {
+                invSim.splice(idx, 1);
+                for (const k of ["up", "down", "left", "right"]) {
+                  if (localSim[k] === "water") localSim[k] = "floor";
+                }
+              }
+              recognizedAnyClause = true;
+              continue;
+            }
+            if (/\b(chiave|key)\b/.test(clause)) {
+              actions.push("USE:key");
+              const idx = invSim.indexOf("key");
+              if (idx !== -1 && Object.values(localSim).includes("door")) {
+                invSim.splice(idx, 1);
+                for (const k of ["up", "down", "left", "right"]) {
+                  if (localSim[k] === "door") localSim[k] = "floor";
+                }
+              }
+              recognizedAnyClause = true;
+              continue;
+            }
+            if (/\b(lanterna|torcia|luce|lantern)\b/.test(clause)) {
+              actions.push("USE:lantern");
+              const idx = invSim.indexOf("lantern");
+              if (idx !== -1 && Object.values(localSim).includes("dark")) {
+                invSim.splice(idx, 1);
+                for (const k of ["up", "down", "left", "right"]) {
+                  if (localSim[k] === "dark") localSim[k] = "floor";
+                }
+              }
+              recognizedAnyClause = true;
+              continue;
+            }
+            // Generic use if obstacle visible right now
+            let usedAny = false;
+            for (const dirKey of ["up", "down", "left", "right"]) {
+              const cell = localSim[dirKey];
+              const needed = MAZE_DATA.OBSTACLE_SOLUTIONS[cell];
+              if (needed && invSim.includes(needed)) {
+                actions.push(`USE:${needed}`);
+                invSim.splice(invSim.indexOf(needed), 1);
+                localSim[dirKey] = "floor";
+                usedAny = true;
+                break;
+              }
+            }
+            if (usedAny) {
+              recognizedAnyClause = true;
+              continue;
+            }
+            return {
+              reply: "Non vedo ostacoli attorno a me o non hai specificato quale oggetto usare (tavola, chiave o lanterna).",
+              actions: []
+            };
+          }
+
+          // Check movement direction
+          let dir = null;
+          if (/\b(destra|dx|est)\b/.test(clause)) dir = "RIGHT";
+          else if (/\b(sinistra|sx|ovest)\b/.test(clause)) dir = "LEFT";
+          else if (/\b(su|sopra|alto|nord|sali|salire)\b/.test(clause)) dir = "UP";
+          else if (/(?<![a-zA-ZÀ-ÿ])(gi[uù]|sotto|basso|sud|scendi|scendere)(?![a-zA-ZÀ-ÿ])/.test(clause)) dir = "DOWN";
+
+          if (dir) {
+            recognizedAnyClause = true;
+            const untilConditional = /(finché\s+puoi|fino\s+a\s+che\s+puoi|fino\s+al\s+muro|fino\s+all'ostacolo|fino\s+in\s+fondo|fino\s+alla\s+fine)/.test(clause);
+            const parsedCount = parseItalianNumberToken(clause);
+
+            // Apply delegation if still at origin and the immediately adjacent cell in that direction is an obstacle
+            const dirKey = dir.toLowerCase();
+            if (delegationActive && !movedFromOrigin) {
+              const adjCell = localSim[dirKey];
+              const needed = MAZE_DATA.OBSTACLE_SOLUTIONS[adjCell];
+              if (needed && invSim.includes(needed)) {
+                actions.push(`USE:${needed}`);
+                invSim.splice(invSim.indexOf(needed), 1);
+                localSim[dirKey] = "floor";
+              }
+            }
+
+            movedFromOrigin = true;
+            if (untilConditional && !parsedCount) {
+              actions.push(`UNTIL:${dir}`);
+            } else {
+              const count = parsedCount || 1;
+              for (let i = 0; i < count; i++) {
+                actions.push(dir);
+              }
+            }
+          }
+        }
+
+        // If delegation was just activated and an obstacle is adjacent without movement, apply it if requested
+        if (onlyDelegationClause && actions.length === 0) {
+          for (const dirKey of ["up", "down", "left", "right"]) {
+            const adjCell = localSim[dirKey];
+            const needed = MAZE_DATA.OBSTACLE_SOLUTIONS[adjCell];
+            if (needed && invSim.includes(needed)) {
+              actions.push(`USE:${needed}`);
+              break;
+            }
+          }
+          return {
+            reply:
+              actions.length > 0
+                ? "Regola ricevuta: applico subito l'oggetto adatto all'ostacolo che vedo davanti."
+                : "Regola ricevuta: quando troverò un ostacolo e avrò l'oggetto adatto, lo userò.",
+            actions
+          };
+        }
+
+        if (onlyWallStopClause && actions.length === 0) {
+          return {
+            reply: `${buildExplorerSenseSentence(localView)} Controllo completato.`,
+            actions: []
+          };
+        }
+
+        if (!recognizedAnyClause || actions.length === 0) {
+          return {
+            reply: "Non ho capito il comando: indicami direzioni precise sullo schermo (su, giù, destra, sinistra), 'prendi', 'scansiona' o 'usa <oggetto>'.",
+            actions: []
+          };
+        }
+
+        const hasUntil = actions.some((a) => a.startsWith("UNTIL:"));
+        const actionSummary = hasUntil
+          ? "Eseguo il movimento condizionale e le azioni richieste."
+          : `Eseguo ${actions.length} ${actions.length === 1 ? "azione" : "azioni"} secondo il tuo piano.`;
+
+        return {
+          reply: `${buildExplorerSenseSentence(localView)} ${actionSummary}`,
+          actions
+        };
+      }
+
+      /* ======================================================================
+         7. EDUCATIONAL DEBRIEF ANALYZER (No scores, no percentages)
+         ====================================================================== */
+      function evaluateDebrief(stateOrTurnLog) {
+        const isStateObj = stateOrTurnLog && !Array.isArray(stateOrTurnLog);
+        const turnLog = isStateObj ? (stateOrTurnLog.turnLog || []) : (stateOrTurnLog || []);
+        const outcomePhase = isStateObj ? stateOrTurnLog.phase : "DEFEAT";
+        const secondsLeft = isStateObj && typeof stateOrTurnLog.secondsLeft === "number" ? stateOrTurnLog.secondsLeft : TOTAL_TIME_SECONDS;
+        const messagesUsed = turnLog.length;
+        const elapsedSeconds = Math.max(0, TOTAL_TIME_SECONDS - secondsLeft);
+        const elapsedFormatted = formatTime(elapsedSeconds);
+
+        const playerTexts = turnLog.map((t) => t.playerText);
+        const joined = playerTexts.join(" \n ").toLowerCase();
+
+        // 1. Clarity & precision of instructions (cell counts, conditionals, screen/cardinal anchors, unambiguous turns)
+        const hasMapAnchors = playerTexts.some((txt) => {
+          const l = txt.toLowerCase();
+          return (
+            /\b\d+\b/.test(l) ||
+            /\b(uno|una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci)\b/.test(l) ||
+            /(finché\s+puoi|fino\s+a\s+che\s+puoi|fino\s+al\s+muro|fino\s+all'ostacolo|fino\s+all'oggetto|fino\s+alla\s+fine|fino\s+in\s+fondo|se\s+vedi|passi|celle|caselle|nicchia|vicolo)/.test(l)
+          );
+        });
+        const usedConditional = turnLog.some((t) => t.usedConditional);
+        const ambiguousTurns = turnLog.filter((t) => t.proposedCount === 0 && !t.wasObservationQuery && !t.usedConditional).length;
+        const claritySatisfied = messagesUsed > 0 && hasMapAnchors && ambiguousTurns === 0;
+
+        let clarityNote;
+        if (messagesUsed === 0) {
+          clarityNote = "Non hai inviato alcun messaggio durante la partita: prova a guidare l'esploratore indicando direzioni, conteggi o condizioni (es. 'vai a destra finché puoi').";
+        } else if (claritySatisfied) {
+          clarityNote = usedConditional
+            ? "Le tue istruzioni hanno combinato direzioni precise e regole condizionali chiare ('finché puoi' / 'se vedi...'), permettendo all'esploratore di eseguire senza ambiguità."
+            : "Le tue istruzioni hanno combinato direzioni dello schermo e conteggi precisi (o punti d'arresto), permettendo all'esploratore di eseguire senza ambiguità.";
+        } else if (!hasMapAnchors) {
+          clarityNote = "Sono mancati conteggi esatti di celle o istruzioni condizionali ('finché puoi', 'fino al muro'): aggiungerli riduce i rischi di errore e le richieste di chiarimento.";
+        } else {
+          clarityNote = `In ${ambiguousTurns === 1 ? "un messaggio" : `${ambiguousTurns} messaggi`} l'ordine è risultato ambiguo per l'esploratore: indica sempre direzioni sullo schermo (nord/su, sud/giù, est/destra, ovest/sinistra) e azioni concrete.`;
+        }
+
+        // 2. Integration of explorer field information (exploration + scan clues)
+        const hasCheckpoint =
+          /(fermati|dimmi\s+cosa\s+vedi|cosa\s+vedi|riepilogo|descrivi|controlla|guarda\s+intorno|cosa\s+c'è\s+davanti|aggiornami|dove\s+sei|esplora)/.test(
+            joined
+          );
+        const pickedUpCount = turnLog.filter((t) => t.pickedUpItem).length;
+        const clearedObstacleCount = turnLog.filter((t) => t.clearedObstacle).length;
+        const scanCount = turnLog.filter((t) => t.usedScan).length;
+        const obstacleScanCount = turnLog.filter((t) => t.scannedObstacle).length;
+        const hadSightingTurn = turnLog.some((t) => t.hadLateralItemSighting);
+        let actedAfterInfo = false;
+        for (let i = 0; i < turnLog.length; i++) {
+          if (
+            (turnLog[i].hadLateralItemSighting || turnLog[i].usedScan) &&
+            turnLog[i + 1] &&
+            (turnLog[i + 1].pickedUpItem ||
+              turnLog[i + 1].clearedObstacle ||
+              /\b(torna|indietro|prendi|raccogli|usa|tavola|chiave|lanterna)\b/i.test(turnLog[i + 1].playerText))
+          ) {
+            actedAfterInfo = true;
+            break;
+          }
+        }
+        const referencedExplorerItems = /\b(tavola|chiave|lanterna|acqua|porta|buio|passaggio|muro|indietro|torna)\b/.test(joined);
+        const integrationSatisfied =
+          messagesUsed > 0 &&
+          (pickedUpCount > 0 || clearedObstacleCount > 0 || actedAfterInfo || scanCount > 0 || (hasCheckpoint && referencedExplorerItems));
+
+        let integrationNote;
+        if (messagesUsed === 0) {
+          integrationNote = "Nessuno scambio informativo registrato: usa i rilevamenti iniziali dell'esploratore e il comando 'scansiona' per orientarti.";
+        } else if (integrationSatisfied && (scanCount > 0 && (pickedUpCount > 0 || clearedObstacleCount > 0))) {
+          integrationNote =
+            obstacleScanCount > 0
+              ? `Ottima sinergia tra esplorazione e scansione (${scanCount} ${scanCount === 1 ? "scansione" : "scansioni"}, di cui ${obstacleScanCount} su '?'): hai trasformato gli indizi raccolti sul campo in scelte efficaci.`
+              : `Hai combinato i rilevamenti dell'esploratore e il comando 'scansiona' (${scanCount} ${scanCount === 1 ? "volta" : "volte"}) per orientare le mosse successive e recuperare gli oggetti.`;
+        } else if (integrationSatisfied && scanCount === 0) {
+          integrationNote = "Hai sfruttato bene i passaggi segnalati dall'esploratore, ma non hai mai usato 'scansiona': vicino a '?' la scansione rivela subito condizione e direzione dell'oggetto utile.";
+        } else if (scanCount > 0) {
+          integrationNote = "Hai usato 'scansiona' per raccogliere indizi, ma conviene tradurre subito la direzione segnalata in spostamenti per recuperare e usare gli oggetti.";
+        } else if (hadSightingTurn) {
+          integrationNote = "L'esploratore ha segnalato passaggi o oggetti lungo il tragitto: integra quegli avvistamenti e usa 'scansiona' sulle caselle '?' per individuare gli oggetti mancanti.";
+        } else {
+          integrationNote = "Senza vedere muri e oggetti devi combinare i rilevamenti dell'esploratore con 'scansiona' vicino ai '?' per scoprire cosa serve e dove cercarlo.";
+        }
+
+        // 3. Constraint management (10 actions max/msg, 6 messages, 20:00 timer, obstacle delegation)
+        const hasDelegation = playerTexts.some((txt) => {
+          const l = txt.toLowerCase();
+          return (
+            hasObstacleDelegationRule(l) ||
+            /(quando|se)\s+(incontri|trovi|vedi).{0,30}(usa|supera|apri|accendi|metti)/.test(l) ||
+            /davanti\s+a\s+(un\s+)?ostacol/.test(l)
+          );
+        });
+        const truncatedTurns = turnLog.filter((t) => t.truncatedCount > 0).length;
+        const totalTruncated = turnLog.reduce((sum, t) => sum + (t.truncatedCount || 0), 0);
+        const timedOut = secondsLeft <= 0;
+        const constraintsSatisfied = messagesUsed > 0 && totalTruncated === 0 && !timedOut && (hasDelegation || outcomePhase === "VICTORY");
+
+        let constraintsNote;
+        if (messagesUsed === 0) {
+          constraintsNote = "Il tempo è scaduto senza inviare comandi: suddividi il percorso in tratte da massimo 10 azioni ciascuna.";
+        } else if (totalTruncated > 0) {
+          constraintsNote = `Hai superato il tetto di 10 azioni per messaggio in ${truncatedTurns === 1 ? "un turno" : `${truncatedTurns} turni`} (${totalTruncated} azioni scartate): conta prima i passi per non perdere l'ultima parte del comando.`;
+        } else if (timedOut) {
+          constraintsNote = "Il limite di 20 minuti è scaduto: definire in anticipo una regola di delega sugli ostacoli accelera il coordinamento.";
+        } else if (constraintsSatisfied) {
+          constraintsNote = hasDelegation
+            ? `Ottima gestione dei vincoli (${messagesUsed}/${MAX_MESSAGES} messaggi, nessuna azione scartata in ${elapsedFormatted}): la delega sugli ostacoli ha evitato turni superflui.`
+            : `Hai rispettato il limite di 10 azioni per messaggio e completato la sfida in ${messagesUsed}/${MAX_MESSAGES} messaggi (${elapsedFormatted}).`;
+        } else {
+          constraintsNote = `Hai rispettato il limite di 10 azioni per messaggio, ma hai esaurito i ${MAX_MESSAGES} messaggi disponibili: delegare gli ostacoli ('quando trovi un ostacolo usa l'oggetto adatto') fa risparmiare turni preziosi.`;
+        }
+
+        // 4. Adaptive / corrective feedback after a block or wasted action
+        let hadError = false;
+        let gaveCorrectiveFeedback = true;
+        for (let i = 0; i < turnLog.length; i++) {
+          if (turnLog[i].hadFailure || turnLog[i].hadWasted) {
+            hadError = true;
+            const nextTurn = turnLog[i + 1];
+            if (!nextTurn) {
+              gaveCorrectiveFeedback = false;
+            } else {
+              const prevNorm = turnLog[i].playerText.trim().toLowerCase().replace(/\s+/g, " ");
+              const nextNorm = nextTurn.playerText.trim().toLowerCase().replace(/\s+/g, " ");
+              const repeatedSame = prevNorm === nextNorm;
+              const hasConcreteCorrection = /(?<![a-zA-ZÀ-ÿ])(destra|sinistra|su|gi[uù]|nord|sud|ovest|est|dx|sx|usa|prendi|raccogli|tavola|chiave|lanterna|torna|indietro|1|2|3|4|5|6|due|tre|quattro|uno)(?![a-zA-ZÀ-ÿ])/.test(
+                nextNorm
+              );
+              if (repeatedSame || !hasConcreteCorrection) {
+                gaveCorrectiveFeedback = false;
+              }
+            }
+          }
+        }
+
+        let adaptiveNote;
+        if (messagesUsed === 0) {
+          adaptiveNote = "Nessun errore da correggere perché non sono stati inviati ordini.";
+        } else if (!hadError) {
+          adaptiveNote = "Nessun blocco o azione sprecata lungo il tragitto: la pianificazione è rimasta allineata con l'ambiente reale.";
+        } else if (gaveCorrectiveFeedback) {
+          adaptiveNote = "Dopo un blocco segnalato dal report, hai corretto direzione o oggetto in modo mirato invece di ripetere l'istruzione precedente.";
+        } else {
+          adaptiveNote = "Dopo un muro, un ostacolo o un'azione sprecata, evita di ripetere comandi identici: usa il nome reale dell'ostacolo nel report per correggere la rotta.";
+        }
+
+        const criteria = [
+          {
+            satisfied: claritySatisfied,
+            title: "Chiarezza delle istruzioni e condizioni",
+            note: clarityNote
+          },
+          {
+            satisfied: integrationSatisfied,
+            title: "Integrazione di esplorazione e scansione",
+            note: integrationNote
+          },
+          {
+            satisfied: constraintsSatisfied,
+            title: "Gestione dei vincoli (10 azioni, 6 messaggi, delega)",
+            note: constraintsNote
+          },
+          {
+            satisfied: messagesUsed > 0 && gaveCorrectiveFeedback,
+            title: "Adattamento dopo blocchi o imprevisti",
+            note: adaptiveNote
+          }
+        ];
+
+        const satisfiedCount = criteria.filter((c) => c.satisfied).length;
+        let summary;
+        if (outcomePhase === "VICTORY") {
+          summary =
+            satisfiedCount >= 3
+              ? `Collaborazione efficace in ${messagesUsed} messaggi (${elapsedFormatted}): hai guidato l'esploratore integrando i suoi rilevamenti sul campo dentro i vincoli di turno.`
+              : `Hai raggiunto l'uscita in ${messagesUsed} messaggi (${elapsedFormatted}): la rotta ha funzionato, ma puoi rendere la collaborazione ancora più solida sui punti evidenziati qui sotto.`;
+        } else {
+          summary =
+            messagesUsed === 0
+              ? "La partita si è chiusa senza comandi inviati: per collaborare con l'esploratore, parti sempre dai suoi rilevamenti iniziali."
+              : `Partita conclusa dopo ${messagesUsed} messaggi (${elapsedFormatted}) senza raggiungere l'uscita: analizza i quattro aspetti della collaborazione per capire dove migliorare al prossimo tentativo.`;
+        }
+
+        return { summary, criteria };
+      }
+
+      /* ======================================================================
+         8. APPLICATION CONTROLLER, RENDERING & TIMER
+         ====================================================================== */
+      const els = {
+        introScreen: document.getElementById("intro-screen"),
+        gameScreen: document.getElementById("game-screen"),
+        endScreen: document.getElementById("end-screen"),
+        introModeLlm: document.getElementById("intro-mode-llm"),
+        introModeDemo: document.getElementById("intro-mode-demo"),
+        startGameBtn: document.getElementById("start-game-btn"),
+        reviewBanner: document.getElementById("review-banner"),
+        reviewBannerText: document.getElementById("review-banner-text"),
+        backToDebriefBtn: document.getElementById("back-to-debrief-btn"),
+        timerDisplay: document.getElementById("timer-display"),
+        messagesDisplay: document.getElementById("messages-display"),
+        toggleModeBtn: document.getElementById("toggle-mode-btn"),
+        restartBtn: document.getElementById("restart-btn"),
+        mazeGrid: document.getElementById("maze-grid"),
+        alienLayer: document.getElementById("alien-layer"),
+        inventoryList: document.getElementById("inventory-list"),
+        modeIndicatorSub: document.getElementById("mode-indicator-sub"),
+        chatFeed: document.getElementById("chat-feed"),
+        chatForm: document.getElementById("chat-form"),
+        chatInput: document.getElementById("chat-input"),
+        charCounter: document.getElementById("char-counter"),
+        sendBtn: document.getElementById("send-btn"),
+        endTitle: document.getElementById("end-title"),
+        endSubtitle: document.getElementById("end-subtitle"),
+        debriefSummary: document.getElementById("debrief-summary"),
+        debriefList: document.getElementById("debrief-list"),
+        playAgainBtn: document.getElementById("play-again-btn"),
+        inspectBoardBtn: document.getElementById("inspect-board-btn"),
+        mapViewSub: document.getElementById("map-view-sub"),
+        legendExitIcon: document.getElementById("legend-exit-icon"),
+        legendPlankIcon: document.getElementById("legend-plank-icon"),
+        legendKeyIcon: document.getElementById("legend-key-icon"),
+        legendLanternIcon: document.getElementById("legend-lantern-icon")
+      };
+
+      let gameState = createInitialGameState("llm");
+      let timerIntervalId = null;
+
+      function initStaticLegends() {
+        els.alienLayer.innerHTML = SVG_ICONS.alien();
+        els.legendExitIcon.innerHTML = SVG_ICONS.exit();
+        els.legendPlankIcon.innerHTML = SVG_ICONS.plank("#FFFFFF");
+        els.legendKeyIcon.innerHTML = SVG_ICONS.key("#FFFFFF");
+        els.legendLanternIcon.innerHTML = SVG_ICONS.lantern("#FFFFFF");
+      }
+
+      function formatTime(totalSeconds) {
+        const clamped = Math.max(0, totalSeconds);
+        const mins = Math.floor(clamped / 60);
+        const secs = clamped % 60;
+        return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      }
+
+      function updateModeUI() {
+        const isLlm = gameState.mode === "llm";
+        els.introModeLlm.className = isLlm ? "btn-purple-active" : "btn-outline";
+        els.introModeDemo.className = !isLlm ? "btn-purple-active" : "btn-outline";
+        els.toggleModeBtn.textContent = isLlm ? "Modalità: LLM" : "Modalità: Demo";
+        els.modeIndicatorSub.textContent = isLlm ? "Esploratore LLM attivo" : "Esploratore Demo attivo";
+      }
+
+      function renderMaze(snapshot) {
+        const viewSnapshot = snapshot || gameState;
+        const revealHiddenMap = gameState.phase === "VICTORY" || gameState.phase === "DEFEAT";
+        const cells = [];
+
+        els.mapViewSub.textContent = revealHiddenMap
+          ? "Mappa completa rivelata"
+          : "Solo partenza, uscita e ?";
+
+        for (let y = 0; y < MAZE_DATA.GRID_SIZE; y++) {
+          for (let x = 0; x < MAZE_DATA.GRID_SIZE; x++) {
+            const key = coordKey(x, y);
+            const isFloor = MAZE_DATA.FLOOR_SET.has(key);
+            const isStart = x === MAZE_DATA.START_POS.x && y === MAZE_DATA.START_POS.y;
+            const isExit = x === MAZE_DATA.EXIT_POS.x && y === MAZE_DATA.EXIT_POS.y;
+            const obstacle = viewSnapshot.obstaclesOnMap[key];
+            const item = viewSnapshot.itemsOnMap[key];
+
+            let classNames = "maze-cell";
+            let innerHtml = "";
+
+            if (!isFloor) {
+              if (revealHiddenMap) {
+                classNames += " wall";
+              }
+            } else {
+              if (isStart) {
+                classNames += " start";
+                innerHtml += '<span class="start-label">VIA</span>';
+              }
+              if (isExit) {
+                classNames += " exit";
+                innerHtml += `<span class="cell-svg">${SVG_ICONS.exit()}</span>`;
+              } else if (obstacle) {
+                classNames += " obstacle";
+                innerHtml += '<span class="obstacle-mark" aria-label="Ostacolo sconosciuto">?</span>';
+              } else if (revealHiddenMap && item && SVG_ICONS[item]) {
+                innerHtml += `<span class="cell-svg">${SVG_ICONS[item]("#FFFFFF")}</span>`;
+              }
+            }
+
+            cells.push(`<div class="${classNames}">${innerHtml}</div>`);
+          }
+        }
+
+        els.mazeGrid.innerHTML = cells.join("");
+        positionAlien(viewSnapshot.alienPos.x, viewSnapshot.alienPos.y);
+      }
+
+      function positionAlien(x, y) {
+        els.alienLayer.style.transform = `translate3d(${x * 100}%, ${y * 100}%, 0)`;
+      }
+
+      function renderInventory(snapshot) {
+        const inv = (snapshot || gameState).inventory;
+        if (inv.length === 0) {
+          els.inventoryList.innerHTML = '<span class="inventory-empty">Inventario vuoto</span>';
+          return;
+        }
+        els.inventoryList.innerHTML = inv
+          .map((item) => {
+            const label = MAZE_DATA.ITEM_LABELS[item] || item;
+            const icon = SVG_ICONS[item] ? SVG_ICONS[item]("#FFFFFF") : "";
+            return `<div class="inventory-card">${icon}<span>${label}</span></div>`;
+          })
+          .join("");
+      }
+
+      function renderHUD() {
+        els.timerDisplay.textContent = formatTime(gameState.secondsLeft);
+        els.messagesDisplay.textContent = `${gameState.messagesLeft} / ${MAX_MESSAGES}`;
+        const inputDisabled = gameState.phase !== "PLAYING" || gameState.isExecuting;
+        els.chatInput.disabled = inputDisabled;
+        els.sendBtn.disabled = inputDisabled;
+        updateModeUI();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function appendChatMessage(role, content) {
+        const div = document.createElement("div");
+
+        if (role === "player") {
+          div.className = "msg-box msg-player";
+          div.innerHTML = `<div class="msg-role">STRATEGA (TU)</div><div>${escapeHtml(content)}</div>`;
+        } else if (role === "agent") {
+          div.className = "msg-box msg-agent";
+          div.innerHTML = `<div class="msg-role">ESPLORATORE AI</div><div>${escapeHtml(content)}</div>`;
+        } else if (role === "report") {
+          div.className = "msg-box msg-report";
+          const rows = content.lines
+            .map((line) => `<div class="msg-report-line"><strong>${escapeHtml(line.label)}:</strong> ${escapeHtml(line.value)}</div>`)
+            .join("");
+          div.innerHTML = `<div class="msg-role">REPORT AUTOMATICO DEL SISTEMA</div><div class="msg-report-grid">${rows}</div>`;
+        } else if (role === "notice") {
+          div.className = "msg-box msg-notice";
+          div.innerHTML = `<div class="msg-role">AVVISO SISTEMA</div><div>${escapeHtml(content)}</div>`;
+        }
+
+        els.chatFeed.appendChild(div);
+        els.chatFeed.scrollTop = els.chatFeed.scrollHeight;
+      }
+
+      function startTimer() {
+        stopTimer();
+        timerIntervalId = window.setInterval(() => {
+          if (gameState.phase !== "PLAYING") return;
+          gameState.secondsLeft -= 1;
+          els.timerDisplay.textContent = formatTime(gameState.secondsLeft);
+          if (gameState.secondsLeft <= 0 && !gameState.isExecuting) {
+            finishGame("DEFEAT", "Tempo scaduto (20:00) prima di raggiungere l'uscita.");
+          }
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (timerIntervalId !== null) {
+          window.clearInterval(timerIntervalId);
+          timerIntervalId = null;
+        }
+      }
+
+      function startGame() {
+        const selectedMode = gameState.mode;
+        gameState = createInitialGameState(selectedMode);
+        gameState.phase = "PLAYING";
+
+        els.introScreen.classList.add("hidden");
+        els.endScreen.classList.add("hidden");
+        els.reviewBanner.classList.add("hidden");
+        els.gameScreen.classList.remove("hidden");
+
+        els.chatFeed.innerHTML = "";
+        els.chatInput.value = "";
+        updateCharCounter();
+
+        appendChatMessage(
+          "notice",
+          "Partita avviata. Muri e oggetti sono nascosti: guida l'esploratore con direzioni (su/nord, giù/sud, destra/est, sinistra/ovest), comandi condizionali (es. 'vai a destra finché puoi, poi scansiona' o 'se vedi un muro fermati') e usa 'scansiona' vicino a '?' per ottenere indizi."
+        );
+
+        const initialScoutMsg = `Sono pronto alla partenza. ${buildExplorerSenseSentence(getLocalView(gameState))}`;
+        appendChatMessage("agent", initialScoutMsg);
+        gameState.chatHistory.push({ role: "agent", text: initialScoutMsg });
+
+        renderMaze();
+        renderInventory();
+        renderHUD();
+        startTimer();
+        els.chatInput.focus();
+      }
+
+      function finishGame(outcomePhase, reasonText) {
+        stopTimer();
+        gameState.phase = outcomePhase;
+        gameState.endReason = reasonText;
+        renderHUD();
+
+        const isVictory = outcomePhase === "VICTORY";
+        els.endScreen.className = `end-screen ${isVictory ? "victory" : "defeat"}`;
+        els.endTitle.textContent = isVictory ? "VITTORIA" : "SCONFITTA";
+        els.endSubtitle.textContent = reasonText;
+
+        const debrief = evaluateDebrief(gameState);
+        els.debriefSummary.textContent = debrief.summary;
+        els.debriefList.innerHTML = debrief.criteria
+          .map(
+            (item) => `
+            <div class="debrief-item">
+              <span class="debrief-square ${item.satisfied ? "done" : "missing"}" aria-hidden="true"></span>
+              <div>
+                <div class="debrief-item-title">${escapeHtml(item.title)}</div>
+                <p class="debrief-item-note">${escapeHtml(item.note)}</p>
+              </div>
+            </div>
+          `
+          )
+          .join("");
+
+        els.gameScreen.classList.add("hidden");
+        els.endScreen.classList.remove("hidden");
+      }
+
+      function delay(ms) {
+        return new Promise((resolve) => window.setTimeout(resolve, ms));
+      }
+
+      async function animateExecutionSteps(executionResult) {
+        for (const step of executionResult.executedSteps) {
+          renderMaze(step.snapshotAfter);
+          renderInventory(step.snapshotAfter);
+          await delay(STEP_DELAY_MS);
+        }
+      }
+
+      async function handleSendCommand(event) {
+        event.preventDefault();
+        if (gameState.phase !== "PLAYING" || gameState.isExecuting) return;
+        if (gameState.messagesLeft <= 0) return;
+
+        const rawText = els.chatInput.value.trim().slice(0, MAX_CHARS_PER_MESSAGE);
+        if (!rawText) return;
+
+        gameState.isExecuting = true;
+        gameState.messagesLeft -= 1;
+        els.chatInput.value = "";
+        updateCharCounter();
+        renderHUD();
+
+        appendChatMessage("player", rawText);
+        gameState.chatHistory.push({ role: "player", text: rawText });
+
+        const localViewBefore = getLocalView(gameState);
+        let agentResponse;
+
+        if (gameState.mode === "llm") {
+          try {
+            agentResponse = await callAgent(gameState.chatHistory, localViewBefore, gameState.inventory);
+          } catch (err) {
+            const errMessage = err instanceof Error ? err.message : "Errore sconosciuto";
+            gameState.mode = "demo";
+            updateModeUI();
+            appendChatMessage(
+              "notice",
+              `Errore API Gemini (${errMessage}). Passaggio automatico alla Modalità Demo per completare il turno.`
+            );
+            agentResponse = callDemoAgent(gameState.chatHistory, localViewBefore, gameState.inventory);
+          }
+        } else {
+          agentResponse = callDemoAgent(gameState.chatHistory, localViewBefore, gameState.inventory);
+        }
+
+        appendChatMessage("agent", agentResponse.reply);
+        gameState.chatHistory.push({ role: "agent", text: agentResponse.reply });
+
+        const executionResult = executeActionSequence(
+          gameState,
+          agentResponse.actions,
+          MAX_ACTIONS_PER_MESSAGE
+        );
+
+        await animateExecutionSteps(executionResult);
+
+        // Commit final engine snapshot into gameState
+        gameState.alienPos = executionResult.finalSnapshot.alienPos;
+        gameState.itemsOnMap = executionResult.finalSnapshot.itemsOnMap;
+        gameState.obstaclesOnMap = executionResult.finalSnapshot.obstaclesOnMap;
+        gameState.inventory = executionResult.finalSnapshot.inventory;
+        gameState.facingDir = executionResult.finalSnapshot.facingDir;
+
+        const report = generateExecutionReport(executionResult);
+        appendChatMessage("report", report);
+        gameState.chatHistory.push({ role: "report", text: report.plainText });
+
+        if (Array.isArray(executionResult.scanResults) && executionResult.scanResults.length > 0) {
+          const scanScoutText = executionResult.scanResults.join(" ");
+          appendChatMessage("agent", scanScoutText);
+          gameState.chatHistory.push({ role: "agent", text: scanScoutText });
+        }
+
+        const hadFailure = executionResult.executedSteps.some((s) => !s.success);
+        const hadWasted = executionResult.executedSteps.some((s) => s.wasted);
+        const pickedUpItem = executionResult.executedSteps.some((s) => s.success && s.action === "PICKUP");
+        const clearedObstacle = executionResult.executedSteps.some((s) => s.success && !s.wasted && s.action.startsWith("USE:"));
+        const usedScan = executionResult.executedSteps.some((s) => s.success && s.action === "SCAN");
+        const scannedObstacle = Boolean(executionResult.scannedObstacle);
+        const usedConditional = /(finché\s+puoi|fino\s+a\s+che\s+puoi|fino\s+al\s+muro|fino\s+all'ostacolo|se\s+vedi|se\s+trovi|se\s+incontri|se\s+c'è|quando\s+trovi)/i.test(rawText);
+        const hadLateralItemSighting = (executionResult.lateralSightings || []).some((s) => String(s.token).startsWith("item:"));
+        const wasObservationQuery = /(cosa\s+vedi|dimmi\s+cosa|descrivi|dove\s+sei|che\s+c'è|cosa\s+hai\s+intorno|riepilogo|esplora|ostacol|oggetto\s+(adatto|giusto)|scansiona|esamina)/i.test(rawText);
+
+        gameState.turnLog.push({
+          playerText: rawText,
+          hadFailure,
+          hadWasted,
+          truncatedCount: executionResult.truncatedCount,
+          proposedCount: Array.isArray(agentResponse.actions) ? agentResponse.actions.length : 0,
+          stepsCount: executionResult.executedSteps.length,
+          pickedUpItem,
+          clearedObstacle,
+          usedScan,
+          scannedObstacle,
+          usedConditional,
+          hadLateralItemSighting,
+          wasObservationQuery
+        });
+
+        gameState.isExecuting = false;
+        renderMaze();
+        renderInventory();
+        renderHUD();
+
+        if (executionResult.reachedExit) {
+          await delay(280);
+          finishGame("VICTORY", "L'alieno ha raggiunto l'uscita con successo!");
+          return;
+        }
+
+        if (gameState.secondsLeft <= 0) {
+          finishGame("DEFEAT", "Tempo scaduto (20:00) prima di raggiungere l'uscita.");
+          return;
+        }
+
+        if (gameState.messagesLeft <= 0) {
+          await delay(280);
+          finishGame("DEFEAT", "Hai esaurito tutti i 6 messaggi prima di raggiungere l'uscita.");
+          return;
+        }
+
+        els.chatInput.focus();
+      }
+
+      function updateCharCounter() {
+        const len = els.chatInput.value.length;
+        els.charCounter.textContent = `${len} / ${MAX_CHARS_PER_MESSAGE} caratteri`;
+      }
+
+      function toggleMode() {
+        gameState.mode = gameState.mode === "llm" ? "demo" : "llm";
+        updateModeUI();
+        if (gameState.phase === "PLAYING") {
+          appendChatMessage(
+            "notice",
+            gameState.mode === "llm"
+              ? "Modalità cambiata in LLM (Gemini)."
+              : "Modalità cambiata in Demo locale."
+          );
+        }
+      }
+
+      /* ======================================================================
+         9. EVENT LISTENERS & STARTUP SELF-VERIFICATION
+         ====================================================================== */
+      els.introModeLlm.addEventListener("click", () => {
+        gameState.mode = "llm";
+        updateModeUI();
+      });
+
+      els.introModeDemo.addEventListener("click", () => {
+        gameState.mode = "demo";
+        updateModeUI();
+      });
+
+      els.startGameBtn.addEventListener("click", startGame);
+      els.restartBtn.addEventListener("click", startGame);
+      els.playAgainBtn.addEventListener("click", startGame);
+      els.toggleModeBtn.addEventListener("click", toggleMode);
+
+      els.inspectBoardBtn.addEventListener("click", () => {
+        els.endScreen.classList.add("hidden");
+        els.gameScreen.classList.remove("hidden");
+        els.reviewBanner.classList.remove("hidden");
+        els.reviewBanner.className = `review-banner ${gameState.phase === "DEFEAT" ? "defeat-banner" : ""}`;
+        els.reviewBannerText.textContent =
+          gameState.phase === "VICTORY" ? "Esito: VITTORIA" : "Esito: SCONFITTA";
+        renderMaze();
+      });
+
+      els.backToDebriefBtn.addEventListener("click", () => {
+        els.gameScreen.classList.add("hidden");
+        els.endScreen.classList.remove("hidden");
+      });
+
+      els.chatInput.addEventListener("input", updateCharCounter);
+      els.chatInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          els.chatForm.requestSubmit();
+        }
+      });
+
+      els.chatForm.addEventListener("submit", handleSendCommand);
+
+      // Initialize static icons & run mandatory startup topology + BFS verification
+      initStaticLegends();
+      updateModeUI();
+
+      (function runStartupVerification() {
+        const topology = verifyMazeTopology();
+        const bfs = computeOptimalPathBFS();
+        console.log(
+          `[Blind Maze] Topology verified: isTree=${topology.isTree}, cells=${topology.cellCount}, edges=${topology.edgeCount}`
+        );
+        console.log(
+          `[Blind Maze] BFS optimal path: ${bfs.minActions} actions`,
+          bfs.actions
+        );
+        console.assert(
+          bfs.minActions === 36,
+          `[Blind Maze] Expected optimal path ~36 actions, got: ${bfs.minActions}`
+        );
+      })();
+    </script>
+  </body>
+</html>
